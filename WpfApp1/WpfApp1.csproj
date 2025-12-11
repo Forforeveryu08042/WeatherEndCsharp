@@ -1,0 +1,246 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="icon\0.gif" />
+    <None Remove="icon\1.gif" />
+    <None Remove="icon\10.gif" />
+    <None Remove="icon\11.gif" />
+    <None Remove="icon\12.gif" />
+    <None Remove="icon\13.gif" />
+    <None Remove="icon\14.gif" />
+    <None Remove="icon\15.gif" />
+    <None Remove="icon\16.gif" />
+    <None Remove="icon\17.gif" />
+    <None Remove="icon\18.gif" />
+    <None Remove="icon\19.gif" />
+    <None Remove="icon\2.gif" />
+    <None Remove="icon\20.gif" />
+    <None Remove="icon\21.gif" />
+    <None Remove="icon\22.gif" />
+    <None Remove="icon\23.gif" />
+    <None Remove="icon\24.gif" />
+    <None Remove="icon\25.gif" />
+    <None Remove="icon\26.gif" />
+    <None Remove="icon\27.gif" />
+    <None Remove="icon\28.gif" />
+    <None Remove="icon\29.gif" />
+    <None Remove="icon\3.gif" />
+    <None Remove="icon\30.gif" />
+    <None Remove="icon\31.gif" />
+    <None Remove="icon\4.gif" />
+    <None Remove="icon\5.gif" />
+    <None Remove="icon\6.gif" />
+    <None Remove="icon\7.gif" />
+    <None Remove="icon\8.gif" />
+    <None Remove="icon\9.gif" />
+    <None Remove="icon\a_0.gif" />
+    <None Remove="icon\a_1.gif" />
+    <None Remove="icon\a_10.gif" />
+    <None Remove="icon\a_11.gif" />
+    <None Remove="icon\a_12.gif" />
+    <None Remove="icon\a_13.gif" />
+    <None Remove="icon\a_14.gif" />
+    <None Remove="icon\a_15.gif" />
+    <None Remove="icon\a_16.gif" />
+    <None Remove="icon\a_17.gif" />
+    <None Remove="icon\a_18.gif" />
+    <None Remove="icon\a_19.gif" />
+    <None Remove="icon\a_2.gif" />
+    <None Remove="icon\a_20.gif" />
+    <None Remove="icon\a_21.gif" />
+    <None Remove="icon\a_22.gif" />
+    <None Remove="icon\a_23.gif" />
+    <None Remove="icon\a_24.gif" />
+    <None Remove="icon\a_25.gif" />
+    <None Remove="icon\a_26.gif" />
+    <None Remove="icon\a_27.gif" />
+    <None Remove="icon\a_28.gif" />
+    <None Remove="icon\a_29.gif" />
+    <None Remove="icon\a_3.gif" />
+    <None Remove="icon\a_30.gif" />
+    <None Remove="icon\a_31.gif" />
+    <None Remove="icon\a_4.gif" />
+    <None Remove="icon\a_5.gif" />
+    <None Remove="icon\a_6.gif" />
+    <None Remove="icon\a_7.gif" />
+    <None Remove="icon\a_8.gif" />
+    <None Remove="icon\a_9.gif" />
+    <None Remove="icon\a_nothing.gif" />
+    <None Remove="icon\b_0.gif" />
+    <None Remove="icon\b_1.gif" />
+    <None Remove="icon\b_10.gif" />
+    <None Remove="icon\b_11.gif" />
+    <None Remove="icon\b_12.gif" />
+    <None Remove="icon\b_13.gif" />
+    <None Remove="icon\b_14.gif" />
+    <None Remove="icon\b_15.gif" />
+    <None Remove="icon\b_16.gif" />
+    <None Remove="icon\b_17.gif" />
+    <None Remove="icon\b_18.gif" />
+    <None Remove="icon\b_19.gif" />
+    <None Remove="icon\b_2.gif" />
+    <None Remove="icon\b_20.gif" />
+    <None Remove="icon\b_21.gif" />
+    <None Remove="icon\b_22.gif" />
+    <None Remove="icon\b_23.gif" />
+    <None Remove="icon\b_24.gif" />
+    <None Remove="icon\b_25.gif" />
+    <None Remove="icon\b_26.gif" />
+    <None Remove="icon\b_27.gif" />
+    <None Remove="icon\b_28.gif" />
+    <None Remove="icon\b_29.gif" />
+    <None Remove="icon\b_3.gif" />
+    <None Remove="icon\b_30.gif" />
+    <None Remove="icon\b_31.gif" />
+    <None Remove="icon\b_4.gif" />
+    <None Remove="icon\b_5.gif" />
+    <None Remove="icon\b_6.gif" />
+    <None Remove="icon\b_7.gif" />
+    <None Remove="icon\b_8.gif" />
+    <None Remove="icon\b_9.gif" />
+    <None Remove="icon\b_nothing.gif" />
+    <None Remove="icon\nothing.gif" />
+    <None Remove="icon\Read me.txt" />
+    <None Remove="icon\r_b.gif" />
+    <None Remove="icon\r_t1.gif" />
+    <None Remove="icon\tem1.gif" />
+    <None Remove="icon\tem2.gif" />
+    <None Remove="icon\tem3.gif" />
+    <None Remove="icon\tem4.gif" />
+    <None Remove="icon\tem5.gif" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="icon\0.gif" />
+    <Resource Include="icon\1.gif" />
+    <Resource Include="icon\10.gif" />
+    <Resource Include="icon\11.gif" />
+    <Resource Include="icon\12.gif" />
+    <Resource Include="icon\13.gif" />
+    <Resource Include="icon\14.gif" />
+    <Resource Include="icon\15.gif" />
+    <Resource Include="icon\16.gif" />
+    <Resource Include="icon\17.gif" />
+    <Resource Include="icon\18.gif" />
+    <Resource Include="icon\19.gif" />
+    <Resource Include="icon\2.gif" />
+    <Resource Include="icon\20.gif" />
+    <Resource Include="icon\21.gif" />
+    <Resource Include="icon\22.gif" />
+    <Resource Include="icon\23.gif" />
+    <Resource Include="icon\24.gif" />
+    <Resource Include="icon\25.gif" />
+    <Resource Include="icon\26.gif" />
+    <Resource Include="icon\27.gif" />
+    <Resource Include="icon\28.gif" />
+    <Resource Include="icon\29.gif" />
+    <Resource Include="icon\3.gif" />
+    <Resource Include="icon\30.gif" />
+    <Resource Include="icon\31.gif" />
+    <Resource Include="icon\4.gif" />
+    <Resource Include="icon\5.gif" />
+    <Resource Include="icon\6.gif" />
+    <Resource Include="icon\7.gif" />
+    <Resource Include="icon\8.gif" />
+    <Resource Include="icon\9.gif" />
+    <Resource Include="icon\a_0.gif" />
+    <Resource Include="icon\a_1.gif" />
+    <Resource Include="icon\a_10.gif" />
+    <Resource Include="icon\a_11.gif" />
+    <Resource Include="icon\a_12.gif" />
+    <Resource Include="icon\a_13.gif" />
+    <Resource Include="icon\a_14.gif" />
+    <Resource Include="icon\a_15.gif" />
+    <Resource Include="icon\a_16.gif" />
+    <Resource Include="icon\a_17.gif" />
+    <Resource Include="icon\a_18.gif" />
+    <Resource Include="icon\a_19.gif" />
+    <Resource Include="icon\a_2.gif" />
+    <Resource Include="icon\a_20.gif" />
+    <Resource Include="icon\a_21.gif" />
+    <Resource Include="icon\a_22.gif" />
+    <Resource Include="icon\a_23.gif" />
+    <Resource Include="icon\a_24.gif" />
+    <Resource Include="icon\a_25.gif" />
+    <Resource Include="icon\a_26.gif" />
+    <Resource Include="icon\a_27.gif" />
+    <Resource Include="icon\a_28.gif" />
+    <Resource Include="icon\a_29.gif" />
+    <Resource Include="icon\a_3.gif" />
+    <Resource Include="icon\a_30.gif" />
+    <Resource Include="icon\a_31.gif" />
+    <Resource Include="icon\a_4.gif" />
+    <Resource Include="icon\a_5.gif" />
+    <Resource Include="icon\a_6.gif" />
+    <Resource Include="icon\a_7.gif" />
+    <Resource Include="icon\a_8.gif" />
+    <Resource Include="icon\a_9.gif" />
+    <Resource Include="icon\a_nothing.gif" />
+    <Resource Include="icon\b_0.gif" />
+    <Resource Include="icon\b_1.gif" />
+    <Resource Include="icon\b_10.gif" />
+    <Resource Include="icon\b_11.gif" />
+    <Resource Include="icon\b_12.gif" />
+    <Resource Include="icon\b_13.gif" />
+    <Resource Include="icon\b_14.gif" />
+    <Resource Include="icon\b_15.gif" />
+    <Resource Include="icon\b_16.gif" />
+    <Resource Include="icon\b_17.gif" />
+    <Resource Include="icon\b_18.gif" />
+    <Resource Include="icon\b_19.gif" />
+    <Resource Include="icon\b_2.gif" />
+    <Resource Include="icon\b_20.gif" />
+    <Resource Include="icon\b_21.gif" />
+    <Resource Include="icon\b_22.gif" />
+    <Resource Include="icon\b_23.gif" />
+    <Resource Include="icon\b_24.gif" />
+    <Resource Include="icon\b_25.gif" />
+    <Resource Include="icon\b_26.gif" />
+    <Resource Include="icon\b_27.gif" />
+    <Resource Include="icon\b_28.gif" />
+    <Resource Include="icon\b_29.gif" />
+    <Resource Include="icon\b_3.gif" />
+    <Resource Include="icon\b_30.gif" />
+    <Resource Include="icon\b_31.gif" />
+    <Resource Include="icon\b_4.gif" />
+    <Resource Include="icon\b_5.gif" />
+    <Resource Include="icon\b_6.gif" />
+    <Resource Include="icon\b_7.gif" />
+    <Resource Include="icon\b_8.gif" />
+    <Resource Include="icon\b_9.gif" />
+    <Resource Include="icon\b_nothing.gif" />
+    <Resource Include="icon\nothing.gif" />
+    <Resource Include="icon\Read me.txt" />
+    <Resource Include="icon\r_b.gif" />
+    <Resource Include="icon\r_t1.gif" />
+    <Resource Include="icon\tem1.gif" />
+    <Resource Include="icon\tem2.gif" />
+    <Resource Include="icon\tem3.gif" />
+    <Resource Include="icon\tem4.gif" />
+    <Resource Include="icon\tem5.gif" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Properties\Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

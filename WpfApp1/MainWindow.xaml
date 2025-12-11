@@ -1,0 +1,527 @@
+﻿<Window x:Class="WpfApp1.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WpfApp1"
+        mc:Ignorable="d"
+        Title="城市天气预报查询系统" 
+        Height="600" 
+        Width="850"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <!-- 颜色定义 -->
+        <SolidColorBrush x:Key="PrimaryColor" Color="#2196F3"/>
+        <SolidColorBrush x:Key="PrimaryLight" Color="#64B5F6"/>
+        <SolidColorBrush x:Key="PrimaryDark" Color="#1976D2"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#212121"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#757575"/>
+        <SolidColorBrush x:Key="BackgroundLight" Color="#F5F7FA"/>
+        <SolidColorBrush x:Key="CardBackground" Color="White"/>
+        <SolidColorBrush x:Key="BorderColor" Color="#E0E0E0"/>
+        <SolidColorBrush x:Key="SuccessColor" Color="#4CAF50"/>
+
+        <!-- 卡片样式 -->
+        <Style x:Key="WeatherCard" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardBackground}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="15"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="8" Opacity="0.15" ShadowDepth="2" Direction="270"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 温度大数字样式 -->
+        <Style x:Key="TempLargeStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="36"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource PrimaryColor}"/>
+        </Style>
+
+        <!-- 温度中等样式 -->
+        <Style x:Key="TempMediumStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource PrimaryColor}"/>
+        </Style>
+
+        <!-- 标题样式 -->
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource PrimaryColor}"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <!-- 按钮样式 -->
+        <Style x:Key="ModernButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource PrimaryColor}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                              VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="{StaticResource BackgroundLight}">
+        <!-- 主布局 -->
+        <Grid Margin="15">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题区域 -->
+            <Border Grid.Row="0" 
+                    Background="{StaticResource PrimaryColor}"
+                    CornerRadius="8"
+                    Margin="0,0,0,15"
+                    Padding="20,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左侧图标和标题 -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="⛅" FontSize="28" Margin="0,0,12,0"/>
+                        <TextBlock Text="城市天气预报" 
+                                   FontSize="22" 
+                                   FontWeight="Bold"
+                                   Foreground="White"/>
+                    </StackPanel>
+
+                    <!-- 中间位置信息 -->
+                    <TextBlock x:Name="tbZone" 
+                               Grid.Column="1"
+                               Text="请选择省份和城市" 
+                               FontSize="16"
+                               Foreground="White"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+
+                    <!-- 右侧开发者信息 -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="开发者：刘信" 
+                                   FontSize="14"
+                                   Foreground="White"
+                                   Margin="0,0,15,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 内容区域 -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="250"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧选择面板 -->
+                <Border Grid.Column="0" 
+                        Style="{StaticResource WeatherCard}"
+                        Margin="0,0,15,0">
+                    <StackPanel>
+                        <!-- 选择区域标题 -->
+                        <TextBlock Text="📍 区域选择" 
+                                   Style="{StaticResource SectionTitleStyle}"/>
+
+                        <!-- 省份选择 -->
+                        <StackPanel Margin="0,0,0,20">
+                            <TextBlock Text="省份" 
+                                       FontSize="14"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       Margin="0,0,0,5"/>
+
+                            <ComboBox x:Name="cbProvince" 
+                                      Height="40"
+                                      FontSize="14"
+                                      BorderBrush="{StaticResource BorderColor}"
+                                      BorderThickness="1"
+                                      Padding="12,0"
+                                      SelectionChanged="cbProvince_SelectionChanged_1">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Padding="8,6"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- 城市选择 -->
+                        <StackPanel>
+                            <TextBlock Text="城市" 
+                                       FontSize="14"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       Margin="0,0,0,5"/>
+
+                            <Border BorderBrush="{StaticResource BorderColor}" 
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Height="240">
+                                <ListBox x:Name="lsCities" 
+                                         SelectionChanged="lsCities_SelectionChanged"
+                                         FontSize="14"
+                                         BorderThickness="0"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border Padding="12,8" 
+                                                                BorderThickness="0,0,0,1" 
+                                                                BorderBrush="#F0F0F0">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" 
+                                                       FontSize="14"
+                                                       Foreground="{StaticResource TextPrimary}"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 提示信息 -->
+                        <TextBlock Text="💡 提示：选择省份后，点击城市查看天气"
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   Margin="0,20,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 右侧天气信息面板 -->
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 当前天气 -->
+                    <Border Grid.Row="0" 
+                            Style="{StaticResource WeatherCard}"
+                            Margin="0,0,0,15">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- 天气图标和温度 -->
+                            <StackPanel Grid.Column="0" 
+                                        Orientation="Vertical"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,30,0">
+                                <Image Height="90" 
+                                       Width="90" 
+                                       Source="{Binding icon}"
+                                       Margin="0,0,0,10"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock x:Name="tempText" 
+                                               Text="{Binding temp}" 
+                                               Style="{StaticResource TempLargeStyle}"/>
+                                    <TextBlock Text="°C" 
+                                               FontSize="24"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Top"
+                                               Margin="5,8,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- 天气详细信息 -->
+                            <StackPanel Grid.Column="1" 
+                                        x:Name="firstWeather"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="当前天气" 
+                                           Style="{StaticResource SectionTitleStyle}"/>
+
+                                <TextBlock Text="{Binding text}" 
+                                           FontSize="18"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource TextPrimary}"
+                                           Margin="0,0,0,15"/>
+
+                                <!-- 天气详情 -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding windDir, StringFormat='风向：{0}'}" 
+                                                   FontSize="13"
+                                                   Foreground="{StaticResource TextSecondary}"
+                                                   Margin="0,0,0,6"/>
+                                        <TextBlock Text="{Binding windScale, StringFormat='风力：{0}级'}" 
+                                                   FontSize="13"
+                                                   Foreground="{StaticResource TextSecondary}"
+                                                   Margin="0,0,0,6"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding humidity, StringFormat='湿度：{0}%'}" 
+                                                   FontSize="13"
+                                                   Foreground="{StaticResource TextSecondary}"
+                                                   Margin="0,0,0,6"/>
+                                        <TextBlock Text="{Binding pressure, StringFormat='气压：{0}hPa'}" 
+                                                   FontSize="13"
+                                                   Foreground="{StaticResource TextSecondary}"
+                                                   Margin="0,0,0,6"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 天气预报卡片区域 -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- 第一天预报 -->
+                        <Border Grid.Column="0" 
+                                Style="{StaticResource WeatherCard}"
+                                Margin="0,0,8,0">
+                            <StackPanel x:Name="secondWeather" 
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding fxDate}" 
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource PrimaryColor}"
+                                           Margin="0,0,0,12"/>
+
+                                <TextBlock Text="{Binding textDay}" 
+                                           FontSize="14"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="0,0,0,8"/>
+
+                                <Image Height="70" 
+                                       Width="70" 
+                                       Source="{Binding iconDay}"
+                                       Margin="0,0,0,12"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding tempMax}" 
+                                               Style="{StaticResource TempMediumStyle}"/>
+                                    <TextBlock Text="/" 
+                                               FontSize="16"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Center"
+                                               Margin="4,0,4,0"/>
+                                    <TextBlock Text="{Binding tempMin}" 
+                                               FontSize="16"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="°C" 
+                                               FontSize="14"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Top"
+                                               Margin="4,4,0,0"/>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding textNight, StringFormat='夜间：{0}'}" 
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 第二天预报 -->
+                        <Border Grid.Column="1" 
+                                Style="{StaticResource WeatherCard}"
+                                Margin="4,0,4,0">
+                            <StackPanel x:Name="thirdWeather" 
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding fxDate}" 
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource PrimaryColor}"
+                                           Margin="0,0,0,12"/>
+
+                                <TextBlock Text="{Binding textDay}" 
+                                           FontSize="14"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="0,0,0,8"/>
+
+                                <Image Height="70" 
+                                       Width="70" 
+                                       Source="{Binding iconDay}"
+                                       Margin="0,0,0,12"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding tempMax}" 
+                                               Style="{StaticResource TempMediumStyle}"/>
+                                    <TextBlock Text="/" 
+                                               FontSize="16"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Center"
+                                               Margin="4,0,4,0"/>
+                                    <TextBlock Text="{Binding tempMin}" 
+                                               FontSize="16"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="°C" 
+                                               FontSize="14"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Top"
+                                               Margin="4,4,0,0"/>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding textNight, StringFormat='夜间：{0}'}" 
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 第三天预报 -->
+                        <Border Grid.Column="2" 
+                                Style="{StaticResource WeatherCard}"
+                                Margin="8,0,0,0">
+                            <StackPanel x:Name="fourthWeather" 
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding fxDate}" 
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource PrimaryColor}"
+                                           Margin="0,0,0,12"/>
+
+                                <TextBlock Text="{Binding textDay}" 
+                                           FontSize="14"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="0,0,0,8"/>
+
+                                <Image Height="70" 
+                                       Width="70" 
+                                       Source="{Binding iconDay}"
+                                       Margin="0,0,0,12"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding tempMax}" 
+                                               Style="{StaticResource TempMediumStyle}"/>
+                                    <TextBlock Text="/" 
+                                               FontSize="16"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Center"
+                                               Margin="4,0,4,0"/>
+                                    <TextBlock Text="{Binding tempMin}" 
+                                               FontSize="16"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="°C" 
+                                               FontSize="14"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               VerticalAlignment="Top"
+                                               Margin="4,4,0,0"/>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding textNight, StringFormat='夜间：{0}'}" 
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- 底部状态栏 -->
+            <Border Grid.Row="2" 
+                    Background="#F0F0F0"
+                    Margin="0,15,0,0"
+                    CornerRadius="6"
+                    Padding="15,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="数据来源：和风天气API" 
+                               FontSize="12"
+                               Foreground="{StaticResource TextSecondary}"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <TextBlock Text="版本：1.0.0" 
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   Margin="0,0,15,0"/>
+                        <TextBlock Text="{Binding DateTime.Now, StringFormat='更新时间：yyyy-MM-dd HH:mm:ss'}" 
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondary}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 加载遮罩层 -->
+        <Grid x:Name="loadingOverlay" 
+              Background="#80000000" 
+              Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border Background="White" 
+                        CornerRadius="10" 
+                        Padding="30,25">
+                    <StackPanel>
+                        <TextBlock Text="⏳" 
+                                   FontSize="32"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,15"/>
+                        <TextBlock x:Name="loadingText" 
+                                   Text="正在加载天气数据..." 
+                                   FontSize="16"
+                                   FontWeight="Medium"
+                                   Foreground="{StaticResource PrimaryColor}"
+                                   HorizontalAlignment="Center"/>
+                        <ProgressBar IsIndeterminate="True" 
+                                     Height="4" 
+                                     Width="200" 
+                                     Margin="0,15,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
