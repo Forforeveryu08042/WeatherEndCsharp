@@ -119,6 +119,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="icon\0.gif" />
     <Resource Include="icon\1.gif" />
     <Resource Include="icon\10.gif" />

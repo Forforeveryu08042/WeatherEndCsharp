@@ -1,462 +1,623 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Runtime.Serialization.Json;
+using System.Linq;
+using System.Net;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Linq;
-using System.Threading.Tasks;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Newtonsoft.Json;
 
 namespace WpfApp1
 {
+    /// <summary>
+    /// MainWindow.xaml 的交互逻辑
+    /// </summary>
     public partial class MainWindow : Window
     {
-        private Province py = new Province();
-        private Dictionary dy = new Dictionary();
-        private string cid = "";
-        private string key = Properties.Resources.key;
+        // 收藏城市列表（存储城市名称）
+        private List<string> _favoriteCities = new List<string>();
+        // 本地收藏数据存储路径
+        private string _favoriteFilePath;
 
-        // 【修复点1：修改C#字段名，避免与XAML控件名重复】
-        private FrameworkElement _firstWeather;
-        private FrameworkElement _secondWeather;
-        private FrameworkElement _thirdWeather;
-        private FrameworkElement _fourthWeather;
+        // 省份城市数据
+        private Dictionary<string, List<string>> _provinceCities = new Dictionary<string, List<string>>
+        {
+            { "北京市", new List<string> { "北京市" } },
+            { "上海市", new List<string> { "上海市" } },
+            { "广东省", new List<string> { "广州市", "深圳市", "东莞市", "佛山市", "中山市", "珠海市" } },
+            { "湖北省", new List<string> { "武汉市", "宜昌市", "襄阳市", "荆州市", "十堰市" } },
+            { "四川省", new List<string> { "成都市", "绵阳市", "宜宾市", "南充市", "泸州市" } },
+            { "浙江省", new List<string> { "杭州市", "宁波市", "温州市", "嘉兴市", "绍兴市" } }
+        };
+
+        // 天气图标映射
+        private Dictionary<string, string> _weatherIcons = new Dictionary<string, string>
+        {
+            { "晴", "a_0.gif" },
+            { "多云", "a_1.gif" },
+            { "阴", "a_2.gif" },
+            { "小雨", "a_3.gif" },
+            { "中雨", "a_4.gif" },
+            { "大雨", "a_5.gif" },
+            { "暴雨", "a_6.gif" },
+            { "雷阵雨", "a_7.gif" },
+            { "小雪", "a_8.gif" },
+            { "中雪", "a_9.gif" },
+            { "大雪", "a_10.gif" },
+            { "雾", "a_11.gif" },
+            { "霾", "a_12.gif" }
+        };
+
+        // API配置
+        private readonly string _apiKey = Properties.Resources.key;
+        private readonly string _geoBaseUrl = "https://geoapi.qweather.com/v2/city/";
+        private readonly string _weatherBaseUrl = "https://devapi.qweather.com/v7/weather/";
+
+        // 临时存储城市ID
+        private string _currentCityId = "";
 
         public MainWindow()
         {
             InitializeComponent();
-            Loaded += MainWindow_Loaded;
+
+            // 初始化收藏文件路径
+            InitFavoritePath();
+            // 加载本地收藏数据
+            LoadFavorites();
+            // 初始化省份下拉框
+            InitProvinceComboBox();
         }
 
-        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        #region 收藏功能相关方法
+        /// <summary>
+        /// 初始化收藏文件存储路径
+        /// </summary>
+        private void InitFavoritePath()
         {
-            InitializeControlReferences();
+            string appDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string appFolder = Path.Combine(appDataPath, "WeatherApp");
+            Directory.CreateDirectory(appFolder);
+            _favoriteFilePath = Path.Combine(appFolder, "favorites.txt");
         }
 
-        private void InitializeControlReferences()
-        {
-            try
-            {
-                // 【修复点2：匹配修改后的字段名】
-                _firstWeather = this.FindName("firstWeather") as FrameworkElement;
-                _secondWeather = this.FindName("secondWeather") as FrameworkElement;
-                _thirdWeather = this.FindName("thirdWeather") as FrameworkElement;
-                _fourthWeather = this.FindName("fourthWeather") as FrameworkElement;
-
-                Console.WriteLine($"控件初始化: firstWeather={_firstWeather != null}, secondWeather={_secondWeather != null}, thirdWeather={_thirdWeather != null}, fourthWeather={_fourthWeather != null}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"初始化控件引用时出错: {ex.Message}");
-            }
-        }
-
-        private T DeserializeJson<T>(string jsonString)
+        /// <summary>
+        /// 加载本地收藏的城市数据
+        /// </summary>
+        private void LoadFavorites()
         {
             try
             {
-                DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(T));
-                byte[] buffer = Encoding.UTF8.GetBytes(jsonString);
-                using (MemoryStream stream = new MemoryStream(buffer))
+                if (File.Exists(_favoriteFilePath))
                 {
-                    return (T)serializer.ReadObject(stream);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"JSON反序列化错误: {ex.Message}");
-                throw;
-            }
-        }
-
-        private void ClientGzip(string baseUrl, string endpoint, string city, string apiKey)
-        {
-            try
-            {
-                Console.WriteLine($"请求URL: {baseUrl}{endpoint}?location={city}&key={apiKey}");
-
-                ShowLoading(true, $"正在获取{city}的天气数据...");
-
-                GzipWebClient client = new GzipWebClient();
-                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-                client.Encoding = Encoding.GetEncoding("GB2312");
-                client.DownloadDataCompleted += Client_DownloadDataCompleted;
-
-                string url = $"{baseUrl}{endpoint}?location={city}&key={apiKey}";
-                Uri uri = new Uri(url, UriKind.Absolute);
-                client.DownloadDataAsync(uri, city);
-            }
-            catch (Exception ex)
-            {
-                ShowLoading(false);
-                MessageBox.Show($"请求错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void Client_DownloadDataCompleted(object sender, System.Net.DownloadDataCompletedEventArgs e)
-        {
-            Dispatcher.Invoke(() =>
-            {
-                try
-                {
-                    if (e.Error != null)
-                    {
-                        ShowLoading(false);
-                        tbZone.Text = $"请求错误: {e.Error.Message}";
-                        EnableControls(true);
-                        return;
-                    }
-
-                    if (e.Cancelled)
-                    {
-                        ShowLoading(false);
-                        tbZone.Text = "请求已取消";
-                        EnableControls(true);
-                        return;
-                    }
-
-                    string jsonString = Encoding.UTF8.GetString(e.Result);
-                    Console.WriteLine($"收到响应长度: {jsonString.Length}");
-
-                    if (jsonString.Contains("location") && !jsonString.Contains("now") && !jsonString.Contains("daily"))
-                    {
-                        HandleLocationResponse(jsonString);
-                    }
-                    else if (jsonString.Contains("now"))
-                    {
-                        HandleNowWeatherResponse(jsonString);
-                    }
-                    else if (jsonString.Contains("daily"))
-                    {
-                        HandleForecastResponse(jsonString);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ShowLoading(false);
-                    tbZone.Text = $"数据处理错误: {ex.Message}";
-                    EnableControls(true);
-                    Console.WriteLine($"数据处理异常: {ex.Message}\n{ex.StackTrace}");
-                }
-            });
-        }
-
-        private void HandleLocationResponse(string jsonString)
-        {
-            try
-            {
-                Rootobject locationData = DeserializeJson<Rootobject>(jsonString);
-
-                if (locationData.location != null && locationData.location.Length > 0)
-                {
-                    var loc = locationData.location[0];
-                    cid = loc.id;
-
-                    if (!string.IsNullOrEmpty(cid))
-                    {
-                        tbZone.Text = $"正在获取 {loc.name} 的详细天气...";
-                        ClientGzip("https://devapi.qweather.com/v7/weather/", "now", cid, key);
-                        ClientGzip("https://devapi.qweather.com/v7/weather/", "3d", cid, key);
-                    }
-                    else
-                    {
-                        tbZone.Text = $"无法获取 {loc.name} 的ID";
-                        EnableControls(true);
-                        ShowLoading(false);
-                    }
-                }
-                else
-                {
-                    tbZone.Text = "未找到位置信息";
-                    EnableControls(true);
-                    ShowLoading(false);
+                    string[] cities = File.ReadAllLines(_favoriteFilePath, Encoding.UTF8);
+                    _favoriteCities = cities.Where(c => !string.IsNullOrEmpty(c)).ToList();
+                    lsFavorites.ItemsSource = _favoriteCities;
                 }
             }
             catch (Exception ex)
             {
-                tbZone.Text = $"位置数据解析错误: {ex.Message}";
-                EnableControls(true);
-                ShowLoading(false);
+                MessageBox.Show($"加载收藏失败：{ex.Message}", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
-        private void HandleNowWeatherResponse(string jsonString)
+        /// <summary>
+        /// 保存收藏的城市到本地文件
+        /// </summary>
+        private void SaveFavorites()
         {
             try
             {
-                Rootobject weatherData = DeserializeJson<Rootobject>(jsonString);
-                dy.getWeatherItem(weatherData);
-
-                Console.WriteLine($"当前天气: {weatherData.now?.text}, 温度: {weatherData.now?.temp}");
-
-                if (weatherData.now != null)
-                {
-                    // 【修复点3：使用修改后的字段名】
-                    if (_firstWeather != null)
-                    {
-                        _firstWeather.DataContext = weatherData.now;
-                        Console.WriteLine("已设置firstWeather的DataContext");
-                    }
-                    else
-                    {
-                        Console.WriteLine("firstWeather控件未找到");
-                    }
-
-                    if (weatherData.location != null && weatherData.location.Length > 0)
-                    {
-                        var loc = weatherData.location[0];
-                        tbZone.Text = $"{loc.name} | {weatherData.now.text} {weatherData.now.temp}°C";
-                    }
-                }
+                File.WriteAllLines(_favoriteFilePath, _favoriteCities, Encoding.UTF8);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"当前天气处理错误: {ex.Message}");
+                MessageBox.Show($"保存收藏失败：{ex.Message}", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
-        private void HandleForecastResponse(string jsonString)
+        /// <summary>
+        /// 收藏列表选中项变化事件
+        /// </summary>
+        private void lsFavorites_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            try
+            if (lsFavorites.SelectedItem != null)
             {
-                Rootobject forecastData = DeserializeJson<Rootobject>(jsonString);
-                dy.getWeatherItem(forecastData);
-
-                Console.WriteLine($"天气预报天数: {forecastData.daily?.Length ?? 0}");
-
-                if (forecastData.daily != null && forecastData.daily.Length >= 3)
+                string selectedCity = lsFavorites.SelectedItem.ToString();
+                // 选中对应城市并触发天气查询
+                if (cbProvince.SelectedItem != null)
                 {
-                    // 【修复点4：使用修改后的字段名】
-                    if (_secondWeather != null)
+                    // 尝试在所有省份中查找该城市
+                    foreach (var province in _provinceCities)
                     {
-                        _secondWeather.DataContext = forecastData.daily[0];
-                        Console.WriteLine($"第一天: {forecastData.daily[0].textDay}, 温度: {forecastData.daily[0].tempMax}/{forecastData.daily[0].tempMin}");
-                    }
-
-                    if (_thirdWeather != null)
-                    {
-                        _thirdWeather.DataContext = forecastData.daily[1];
-                        Console.WriteLine($"第二天: {forecastData.daily[1].textDay}, 温度: {forecastData.daily[1].tempMax}/{forecastData.daily[1].tempMin}");
-                    }
-
-                    if (_fourthWeather != null)
-                    {
-                        _fourthWeather.DataContext = forecastData.daily[2];
-                        Console.WriteLine($"第三天: {forecastData.daily[2].textDay}, 温度: {forecastData.daily[2].tempMax}/{forecastData.daily[2].tempMin}");
-                    }
-
-                    ShowLoading(false);
-                    EnableControls(true);
-                    Console.WriteLine("天气预报数据已设置完成");
-                }
-                else
-                {
-                    ShowLoading(false);
-                    EnableControls(true);
-                    tbZone.Text = "天气预报数据不完整";
-                }
-            }
-            catch (Exception ex)
-            {
-                ShowLoading(false);
-                EnableControls(true);
-                Console.WriteLine($"天气预报处理错误: {ex.Message}");
-            }
-        }
-
-        private void ShowLoading(bool show, string message = "正在加载...")
-        {
-            Dispatcher.Invoke(() =>
-            {
-                loadingOverlay.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-                if (show && loadingText != null)
-                {
-                    loadingText.Text = message;
-                }
-
-                if (!show)
-                {
-                    loadingText.Text = "正在加载天气数据...";
-                }
-            });
-        }
-
-        private void EnableControls(bool enable)
-        {
-            Dispatcher.Invoke(() =>
-            {
-                cbProvince.IsEnabled = enable;
-                lsCities.IsEnabled = enable;
-            });
-        }
-
-        private void Window_Loaded(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                py.getZones();
-                dy.getIcons();
-
-                if (py.zones?.provinces != null)
-                {
-                    cbProvince.ItemsSource = py.zones.provinces
-                        .Where(p => p != null && !string.IsNullOrEmpty(p.province))
-                        .Select(p => p.province)
-                        .ToList();
-
-                    Console.WriteLine($"已加载 {py.zones.provinces.Count} 个省份");
-                }
-                else
-                {
-                    tbZone.Text = "无法加载省份数据";
-                }
-            }
-            catch (Exception ex)
-            {
-                tbZone.Text = $"初始化错误: {ex.Message}";
-                Console.WriteLine($"初始化异常: {ex.Message}");
-            }
-        }
-
-        private void cbProvince_SelectionChanged_1(object sender, SelectionChangedEventArgs e)
-        {
-            if (cbProvince.SelectedIndex >= 0 && py.zones?.provinces != null)
-            {
-                try
-                {
-                    int index = cbProvince.SelectedIndex;
-                    if (index < py.zones.provinces.Count)
-                    {
-                        var selectedProvince = py.zones.provinces[index];
-                        if (selectedProvince?.cities != null)
+                        if (province.Value.Contains(selectedCity))
                         {
-                            lsCities.ItemsSource = selectedProvince.cities
-                                .Where(c => !string.IsNullOrEmpty(c))
-                                .ToList();
-
-                            tbZone.Text = $"已选择: {selectedProvince.province}";
-                            Console.WriteLine($"已加载 {selectedProvince.cities.Count} 个城市");
-                        }
-                        else
-                        {
-                            lsCities.ItemsSource = null;
-                            tbZone.Text = $"{selectedProvince?.province} 没有城市数据";
+                            cbProvince.SelectedItem = province.Key;
+                            break;
                         }
                     }
                 }
-                catch (Exception ex)
+
+                lsCities.SelectedItem = selectedCity;
+                if (lsCities.SelectedItem != null)
                 {
-                    tbZone.Text = $"加载城市数据时出错: {ex.Message}";
-                    Console.WriteLine($"加载城市异常: {ex.Message}");
+                    lsCities_SelectionChanged(lsCities, null);
                 }
+            }
+        }
+
+        /// <summary>
+        /// 收藏按钮点击事件（添加/取消收藏）
+        /// </summary>
+        private void btnAddFavorite_Click(object sender, RoutedEventArgs e)
+        {
+            if (lsCities.SelectedItem == null)
+            {
+                MessageBox.Show("请先选择城市！", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            string currentCity = lsCities.SelectedItem.ToString();
+            if (!_favoriteCities.Contains(currentCity))
+            {
+                // 添加收藏
+                _favoriteCities.Add(currentCity);
+                lsFavorites.ItemsSource = null;
+                lsFavorites.ItemsSource = _favoriteCities;
+                SaveFavorites();
+                btnAddFavorite.Content = "取消收藏";
+                MessageBox.Show($"已收藏 {currentCity}", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
-                lsCities.ItemsSource = null;
+                // 取消收藏
+                _favoriteCities.Remove(currentCity);
+                lsFavorites.ItemsSource = null;
+                lsFavorites.ItemsSource = _favoriteCities;
+                SaveFavorites();
+                btnAddFavorite.Content = "收藏城市";
+                MessageBox.Show($"已取消收藏 {currentCity}", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
+        /// <summary>
+        /// 移除收藏按钮点击事件
+        /// </summary>
+        private void btnRemoveFavorite_Click(object sender, RoutedEventArgs e)
+        {
+            Button btn = sender as Button;
+            if (btn?.Tag is string city)
+            {
+                _favoriteCities.Remove(city);
+                lsFavorites.ItemsSource = null;
+                lsFavorites.ItemsSource = _favoriteCities;
+                SaveFavorites();
+
+                // 更新收藏按钮文本
+                if (lsCities.SelectedItem?.ToString() == city)
+                {
+                    btnAddFavorite.Content = "收藏城市";
+                }
+            }
+        }
+        #endregion
+
+        #region 省份城市选择相关方法
+        /// <summary>
+        /// 初始化省份下拉框
+        /// </summary>
+        private void InitProvinceComboBox()
+        {
+            cbProvince.ItemsSource = _provinceCities.Keys.ToList();
+        }
+
+        /// <summary>
+        /// 省份选择变化事件
+        /// </summary>
+        private void cbProvince_SelectionChanged_1(object sender, SelectionChangedEventArgs e)
+        {
+            if (cbProvince.SelectedItem != null)
+            {
+                string selectedProvince = cbProvince.SelectedItem.ToString();
+                lsCities.ItemsSource = _provinceCities[selectedProvince];
+                tbZone.Text = selectedProvince;
+
+                // 清空当前选中的城市
+                lsCities.SelectedItem = null;
+
+                // 清空天气显示
+                ClearWeatherDisplay();
+            }
+        }
+        #endregion
+
+        #region 天气数据获取与展示
+        /// <summary>
+        /// 清空天气显示
+        /// </summary>
+        private void ClearWeatherDisplay()
+        {
+            gridCurrentWeather.DataContext = null;
+            secondWeather.DataContext = null;
+            thirdWeather.DataContext = null;
+            fourthWeather.DataContext = null;
+            tbZone.Text = cbProvince.SelectedItem?.ToString() ?? "请选择省份和城市";
+        }
+
+        /// <summary>
+        /// 城市选择变化事件（触发天气查询）
+        /// </summary>
         private void lsCities_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (lsCities.SelectedIndex >= 0 && lsCities.SelectedItem != null)
+            if (lsCities.SelectedItem == null) return;
+
+            string selectedCity = lsCities.SelectedItem.ToString();
+            string selectedProvince = cbProvince.SelectedItem?.ToString() ?? "";
+            tbZone.Text = $"{selectedProvince} - {selectedCity}";
+
+            // 更新收藏按钮文本
+            btnAddFavorite.Content = _favoriteCities.Contains(selectedCity) ? "取消收藏" : "收藏城市";
+
+            // 显示加载状态
+            ShowLoading(true);
+
+            try
             {
-                try
+                // 第一步：调用地理编码API获取城市ID
+                GetCityIdByGeoAPI(selectedCity);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"查询天气失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                ShowLoading(false);
+            }
+        }
+
+        /// <summary>
+        /// 调用地理编码API获取城市ID
+        /// </summary>
+        private void GetCityIdByGeoAPI(string cityName)
+        {
+            try
+            {
+                string url = $"{_geoBaseUrl}lookup?location={cityName}&key={_apiKey}";
+                GzipWebClient client = new GzipWebClient();
+                client.Encoding = Encoding.UTF8;
+                client.DownloadStringCompleted += (s, e) =>
                 {
-                    string selectedCity = lsCities.SelectedItem.ToString();
-                    if (!string.IsNullOrEmpty(selectedCity))
+                    Dispatcher.Invoke(() =>
                     {
-                        Console.WriteLine($"选择了城市: {selectedCity}");
-                        ClearWeatherData();
-                        tbZone.Text = $"正在获取 {selectedCity} 的位置信息...";
-                        EnableControls(false);
-                        ClientGzip("https://geoapi.qweather.com/v2/city/", "lookup", selectedCity, key);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    tbZone.Text = $"选择城市时出错: {ex.Message}";
-                    EnableControls(true);
-                    Console.WriteLine($"选择城市异常: {ex.Message}");
-                }
-            }
-        }
+                        if (e.Error != null)
+                        {
+                            ShowLoading(false);
+                            MessageBox.Show($"获取城市ID失败：{e.Error.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
 
-        private void ClearWeatherData()
-        {
-            try
-            {
-                // 【修复点5：使用修改后的字段名】
-                if (_firstWeather != null) _firstWeather.DataContext = null;
-                if (_secondWeather != null) _secondWeather.DataContext = null;
-                if (_thirdWeather != null) _thirdWeather.DataContext = null;
-                if (_fourthWeather != null) _fourthWeather.DataContext = null;
-
-                Console.WriteLine("已清空天气数据");
+                        // 解析地理编码返回结果
+                        var geoResult = JsonConvert.DeserializeObject<GeoRootObject>(e.Result);
+                        if (geoResult.code == "200" && geoResult.location != null && geoResult.location.Count > 0)
+                        {
+                            _currentCityId = geoResult.location[0].id;
+                            // 第二步：获取实时天气和3天预报
+                            GetWeatherData(_currentCityId);
+                        }
+                        else
+                        {
+                            ShowLoading(false);
+                            MessageBox.Show($"未找到该城市的ID：{geoResult.code}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                    });
+                };
+                client.DownloadStringAsync(new Uri(url));
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"清空数据时出错: {ex.Message}");
+                ShowLoading(false);
+                MessageBox.Show($"获取城市ID失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        private void TestWeatherDisplay()
+        /// <summary>
+        /// 获取实时天气和预报数据
+        /// </summary>
+        private void GetWeatherData(string cityId)
         {
             try
             {
-                var testNow = new Now
+                // 1. 获取实时天气
+                string nowUrl = $"{_weatherBaseUrl}now?location={cityId}&key={_apiKey}";
+                GzipWebClient nowClient = new GzipWebClient();
+                nowClient.Encoding = Encoding.UTF8;
+                nowClient.DownloadStringCompleted += (s, e) =>
                 {
-                    text = "晴",
-                    temp = "25",
-                    icon = "100",
-                    windDir = "东北风",
-                    windScale = "3",
-                    humidity = "65",
-                    pressure = "1013"
-                };
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (e.Error != null)
+                        {
+                            ShowLoading(false);
+                            MessageBox.Show($"获取实时天气失败：{e.Error.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
 
-                var testDaily1 = new Daily
+                        // 解析实时天气
+                        var nowWeather = JsonConvert.DeserializeObject<NowWeatherRoot>(e.Result);
+                        if (nowWeather.code == "200")
+                        {
+                            // 绑定实时天气数据
+                            BindNowWeather(nowWeather);
+                        }
+                        else
+                        {
+                            ShowLoading(false);
+                            MessageBox.Show($"实时天气API返回错误：{nowWeather.code}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                    });
+                };
+                nowClient.DownloadStringAsync(new Uri(nowUrl));
+
+                // 2. 获取3天预报
+                string forecastUrl = $"{_weatherBaseUrl}3d?location={cityId}&key={_apiKey}";
+                GzipWebClient forecastClient = new GzipWebClient();
+                forecastClient.Encoding = Encoding.UTF8;
+                forecastClient.DownloadStringCompleted += (s, e) =>
                 {
-                    fxDate = DateTime.Now.AddDays(1).ToString("MM/dd"),
-                    textDay = "多云",
-                    textNight = "晴",
-                    tempMax = "28",
-                    tempMin = "20",
-                    iconDay = "101"
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (e.Error != null)
+                        {
+                            ShowLoading(false);
+                            MessageBox.Show($"获取预报天气失败：{e.Error.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
+
+                        // 解析预报天气
+                        var forecastWeather = JsonConvert.DeserializeObject<ForecastWeatherRoot>(e.Result);
+                        if (forecastWeather.code == "200")
+                        {
+                            // 绑定预报天气数据
+                            BindForecastWeather(forecastWeather);
+                            // 隐藏加载状态
+                            ShowLoading(false);
+                        }
+                        else
+                        {
+                            ShowLoading(false);
+                            MessageBox.Show($"预报天气API返回错误：{forecastWeather.code}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                    });
                 };
-
-                var testDaily2 = new Daily
-                {
-                    fxDate = DateTime.Now.AddDays(2).ToString("MM/dd"),
-                    textDay = "小雨",
-                    textNight = "阴",
-                    tempMax = "22",
-                    tempMin = "18",
-                    iconDay = "305"
-                };
-
-                var testDaily3 = new Daily
-                {
-                    fxDate = DateTime.Now.AddDays(3).ToString("MM/dd"),
-                    textDay = "晴",
-                    textNight = "多云",
-                    tempMax = "26",
-                    tempMin = "19",
-                    iconDay = "100"
-                };
-
-                // 【修复点6：使用修改后的字段名】
-                if (_firstWeather != null) _firstWeather.DataContext = testNow;
-                if (_secondWeather != null) _secondWeather.DataContext = testDaily1;
-                if (_thirdWeather != null) _thirdWeather.DataContext = testDaily2;
-                if (_fourthWeather != null) _fourthWeather.DataContext = testDaily3;
-
-                tbZone.Text = "武汉 | 测试数据";
-                Console.WriteLine("测试数据已显示");
+                forecastClient.DownloadStringAsync(new Uri(forecastUrl));
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"测试数据显示错误: {ex.Message}");
+                ShowLoading(false);
+                MessageBox.Show($"获取天气数据失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
+        /// <summary>
+        /// 绑定实时天气数据到界面
+        /// </summary>
+        private void BindNowWeather(NowWeatherRoot nowWeather)
+        {
+            var now = nowWeather.now;
+            gridCurrentWeather.DataContext = new
+            {
+                text = now.text,
+                temp = now.temp,
+                windDir = now.windDir,
+                windScale = now.windScale,
+                humidity = now.humidity,
+                pressure = now.pressure,
+                icon = GetWeatherIcon(now.text)
+            };
+
+            // 更新标题栏的天气信息
+            string cityName = lsCities.SelectedItem?.ToString() ?? "";
+            tbZone.Text = $"{cityName} | {now.text} {now.temp}°C";
+        }
+
+        /// <summary>
+        /// 绑定预报天气数据到界面
+        /// </summary>
+        private void BindForecastWeather(ForecastWeatherRoot forecastWeather)
+        {
+            var forecasts = forecastWeather.daily;
+
+            // 第一天
+            if (forecasts.Count >= 1)
+            {
+                secondWeather.DataContext = new
+                {
+                    fxDate = forecasts[0].fxDate,
+                    textDay = forecasts[0].textDay,
+                    textNight = forecasts[0].textNight,
+                    tempMax = forecasts[0].tempMax,
+                    tempMin = forecasts[0].tempMin,
+                    iconSource = GetWeatherIcon(forecasts[0].textDay)
+                };
+            }
+
+            // 第二天
+            if (forecasts.Count >= 2)
+            {
+                thirdWeather.DataContext = new
+                {
+                    fxDate = forecasts[1].fxDate,
+                    textDay = forecasts[1].textDay,
+                    textNight = forecasts[1].textNight,
+                    tempMax = forecasts[1].tempMax,
+                    tempMin = forecasts[1].tempMin,
+                    iconSource = GetWeatherIcon(forecasts[1].textDay)
+                };
+            }
+
+            // 第三天
+            if (forecasts.Count >= 3)
+            {
+                fourthWeather.DataContext = new
+                {
+                    fxDate = forecasts[2].fxDate,
+                    textDay = forecasts[2].textDay,
+                    textNight = forecasts[2].textNight,
+                    tempMax = forecasts[2].tempMax,
+                    tempMin = forecasts[2].tempMin,
+                    iconSource = GetWeatherIcon(forecasts[2].textDay)
+                };
+            }
+        }
+
+        /// <summary>
+        /// 获取天气图标（返回ImageSource对象，直接供Image控件使用）
+        /// </summary>
+        private ImageSource GetWeatherIcon(string weatherText)
+        {
+            // 1. 获取图标文件名
+            string iconFileName = "a_2.gif"; // 默认显示阴的图标
+            if (_weatherIcons.ContainsKey(weatherText))
+            {
+                iconFileName = _weatherIcons[weatherText];
+            }
+
+            // 2. 构建图标文件的完整路径
+            string iconFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon");
+            string iconPath = Path.Combine(iconFolder, iconFileName);
+
+            // 3. 检查文件是否存在
+            if (!Directory.Exists(iconFolder))
+            {
+                // 尝试在项目根目录下查找
+                iconFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..\\..\\icon");
+                iconPath = Path.Combine(iconFolder, iconFileName);
+
+                if (!Directory.Exists(iconFolder))
+                {
+                    Console.WriteLine($"图标文件夹不存在：{iconFolder}");
+                    return null;
+                }
+            }
+
+            if (!File.Exists(iconPath))
+            {
+                Console.WriteLine($"图标文件不存在：{iconPath}");
+                return null;
+            }
+
+            // 4. 加载图片为ImageSource
+            try
+            {
+                BitmapImage bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.UriSource = new Uri(iconPath, UriKind.Absolute);
+                bitmap.CacheOption = BitmapCacheOption.OnLoad; // 立即加载，避免文件锁定
+                bitmap.EndInit();
+                return bitmap;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"加载图标失败：{ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 显示/隐藏加载状态
+        /// </summary>
+        private void ShowLoading(bool isLoading)
+        {
+            loadingOverlay.Visibility = isLoading ? Visibility.Visible : Visibility.Collapsed;
+        }
+        #endregion
+
+        #region API数据模型类
+        /// <summary>
+        /// 地理编码API返回根对象
+        /// </summary>
+        public class GeoRootObject
+        {
+            public string code { get; set; }
+            public List<GeoLocation> location { get; set; }
+        }
+
+        /// <summary>
+        /// 地理编码位置信息
+        /// </summary>
+        public class GeoLocation
+        {
+            public string id { get; set; }
+            public string name { get; set; }
+        }
+
+        /// <summary>
+        /// 实时天气根对象
+        /// </summary>
+        public class NowWeatherRoot
+        {
+            public string code { get; set; }
+            public Now now { get; set; }
+        }
+
+        /// <summary>
+        /// 实时天气信息
+        /// </summary>
+        public class Now
+        {
+            public string text { get; set; }
+            public string temp { get; set; }
+            public string windDir { get; set; }
+            public string windScale { get; set; }
+            public string humidity { get; set; }
+            public string pressure { get; set; }
+        }
+
+        /// <summary>
+        /// 预报天气根对象
+        /// </summary>
+        public class ForecastWeatherRoot
+        {
+            public string code { get; set; }
+            public List<Daily> daily { get; set; }
+        }
+
+        /// <summary>
+        /// 每日预报信息
+        /// </summary>
+        public class Daily
+        {
+            public string fxDate { get; set; }
+            public string textDay { get; set; }
+            public string textNight { get; set; }
+            public string tempMax { get; set; }
+            public string tempMin { get; set; }
+            public string iconDay { get; set; }
+        }
+        #endregion
+
+        /// <summary>
+        /// 窗口加载事件
+        /// </summary>
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            // 可以选择在这里进行一些初始化操作
+        }
+    }
+}
+
+/// <summary>
+/// 支持GZip解压的WebClient
+/// </summary>
+public class GzipWebClient : WebClient
+{
+    protected override WebRequest GetWebRequest(Uri address)
+    {
+        HttpWebRequest request = base.GetWebRequest(address) as HttpWebRequest;
+        if (request != null)
+        {
+            request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+        }
+        return request;
     }
 }

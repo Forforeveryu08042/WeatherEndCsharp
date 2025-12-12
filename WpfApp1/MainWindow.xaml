@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:local="clr-namespace:WpfApp1"
         mc:Ignorable="d"
         Title="城市天气预报查询系统" 
@@ -145,6 +146,53 @@
                         Style="{StaticResource WeatherCard}"
                         Margin="0,0,15,0">
                     <StackPanel>
+                        <!-- 收藏区域标题 -->
+                        <TextBlock Text="⭐ 我的收藏" 
+                                   Style="{StaticResource SectionTitleStyle}"
+                                   Margin="0,20,0,0"/>
+
+                        <!-- 收藏列表 -->
+                        <Border BorderBrush="{StaticResource BorderColor}" 
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Height="120"
+                                Margin="0,0,0,15">
+                            <ListBox x:Name="lsFavorites" 
+                                     SelectionChanged="lsFavorites_SelectionChanged"
+                                     FontSize="14"
+                                     BorderThickness="0"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border Padding="12,6" 
+                                                            BorderThickness="0,0,0,1" 
+                                                            BorderBrush="#F0F0F0">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding}" 
+                                                                       Foreground="{StaticResource TextPrimary}"/>
+                                                            <!-- 收藏删除按钮 -->
+                                                            <Button x:Name="btnRemoveFavorite" 
+                                                                    Content="×" 
+                                                                    Width="20" 
+                                                                    Height="20" 
+                                                                    FontSize="10"
+                                                                    Padding="0"
+                                                                    Margin="5,0,0,0"
+                                                                    Click="btnRemoveFavorite_Click"
+                                                                    Tag="{Binding}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+                        </Border>
+
                         <!-- 选择区域标题 -->
                         <TextBlock Text="📍 区域选择" 
                                    Style="{StaticResource SectionTitleStyle}"/>
@@ -234,7 +282,8 @@
                     <Border Grid.Row="0" 
                             Style="{StaticResource WeatherCard}"
                             Margin="0,0,0,15">
-                        <Grid>
+                        <Grid x:Name="gridCurrentWeather"
+                              HorizontalAlignment="Stretch">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -246,7 +295,8 @@
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         Margin="0,0,30,0">
-                                <Image Height="90" 
+                                <Image x:Name="imgCurrentWeather"
+                                       Height="90" 
                                        Width="90" 
                                        Source="{Binding icon}"
                                        Margin="0,0,0,10"/>
@@ -265,7 +315,6 @@
 
                             <!-- 天气详细信息 -->
                             <StackPanel Grid.Column="1" 
-                                        x:Name="firstWeather"
                                         VerticalAlignment="Center">
                                 <TextBlock Text="当前天气" 
                                            Style="{StaticResource SectionTitleStyle}"/>
@@ -305,6 +354,13 @@
                                                    Margin="0,0,0,6"/>
                                     </StackPanel>
                                 </Grid>
+
+                                <!-- 收藏按钮 -->
+                                <Button x:Name="btnAddFavorite" 
+                                        Content="收藏城市" 
+                                        Style="{StaticResource ModernButton}"
+                                        Click="btnAddFavorite_Click"
+                                        Margin="0,15,0,0"/>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -335,9 +391,10 @@
                                            Foreground="{StaticResource TextSecondary}"
                                            Margin="0,0,0,8"/>
 
-                                <Image Height="70" 
+                                <Image x:Name="imgDay1" 
+                                       Height="70" 
                                        Width="70" 
-                                       Source="{Binding iconDay}"
+                                       Source="{Binding iconSource}"
                                        Margin="0,0,0,12"/>
 
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -384,9 +441,10 @@
                                            Foreground="{StaticResource TextSecondary}"
                                            Margin="0,0,0,8"/>
 
-                                <Image Height="70" 
+                                <Image x:Name="imgDay2" 
+                                       Height="70" 
                                        Width="70" 
-                                       Source="{Binding iconDay}"
+                                       Source="{Binding iconSource}"
                                        Margin="0,0,0,12"/>
 
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -433,9 +491,10 @@
                                            Foreground="{StaticResource TextSecondary}"
                                            Margin="0,0,0,8"/>
 
-                                <Image Height="70" 
+                                <Image x:Name="imgDay3" 
+                                       Height="70" 
                                        Width="70" 
-                                       Source="{Binding iconDay}"
+                                       Source="{Binding iconSource}"
                                        Margin="0,0,0,12"/>
 
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -488,7 +547,7 @@
                                    FontSize="12"
                                    Foreground="{StaticResource TextSecondary}"
                                    Margin="0,0,15,0"/>
-                        <TextBlock Text="{Binding DateTime.Now, StringFormat='更新时间：yyyy-MM-dd HH:mm:ss'}" 
+                        <TextBlock Text="{Binding Source={x:Static sys:DateTime.Now}, StringFormat='更新时间：yyyy-MM-dd HH:mm:ss'}" 
                                    FontSize="12"
                                    Foreground="{StaticResource TextSecondary}"/>
                     </StackPanel>
